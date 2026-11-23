@@ -49,6 +49,8 @@ Singleton {
     readonly property string refresh:            "󰜉"   // restart
     readonly property string cpu:                "󰘚"   // chip
     readonly property string search:             "󰍉"   // magnify
+    readonly property string monitor:            "󰍹"   // monitor
+    readonly property string brightness:         "󰃟"   // brightness-6
     readonly property string close:              "󰅖"   // close
 
     function battery(fraction) {

@@ -114,6 +114,7 @@ cat <<'EOF'
     sudo systemctl enable --now NetworkManager bluetooth upower power-profiles-daemon
     sudo systemctl enable sddm          # only if you want a graphical login screen
     sudo systemctl enable --now power-profiles-daemon
+    sudo systemctl enable --now nix-daemon.service
   Icons:     Tela is AUR-only; see README.md (paru -S tela-icon-theme, after reading the PKGBUILD)
   Next:      scripts/install-config.sh --dry-run   then   scripts/install-config.sh
 EOF

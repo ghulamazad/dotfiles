@@ -23,6 +23,7 @@ ShellRoot {
     WifiPanel {}
     BluetoothPanel {}
     SoundPanel {}
+    DisplayPanel {}
     SystemPanel {}
     BatteryPanel {}
     ClockPanel {}

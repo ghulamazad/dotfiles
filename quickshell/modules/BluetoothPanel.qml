@@ -17,6 +17,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.components
 import qs.config
@@ -240,7 +241,31 @@ Variants {
 
         function runDevice(action, dev, pendingLabel) {
             setPending(dev.address, pendingLabel);
-            Quickshell.execDetached([Config.scriptsDir + "/bt-device.sh", action, dev.address]);
+            const p = runnerComp.createObject(win, { address: dev.address, command: [Config.scriptsDir + "/bt-device.sh", action, dev.address] });
+            p.running = true;
+        }
+
+        // A helper script failed: stop waiting and show why.
+        function actionFailed(address, text, code) {
+            setPending(address, "");
+            const d = deviceFor(address);
+            const last = text.split("\n").filter(l => l !== "").pop();
+            message = (d !== null ? label(d) : address) + ": " + (last !== undefined ? last : "the helper script failed (exit code " + code + "). Is " + Config.scriptsDir + "/bt-device.sh installed and executable?");
+        }
+
+        // One short-lived process per action, so a 60 s pairing does not block anything else.
+        Component {
+            id: runnerComp
+            Process {
+                id: proc
+                property string address: ""
+                stdout: StdioCollector { id: outText }
+                stderr: StdioCollector { id: errText }
+                onExited: (code, status) => {
+                    if (code !== 0) win.actionFailed(address, (errText.text !== "" ? errText.text : outText.text).trim(), code);
+                    proc.destroy();
+                }
+            }
         }
 
         function activate(dev) {

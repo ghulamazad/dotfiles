@@ -58,6 +58,7 @@ imagemagick
 power-profiles-daemon
 
 # --- Developer environment ---
+nix
 neovim
 git
 git-delta

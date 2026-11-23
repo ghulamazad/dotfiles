@@ -11,7 +11,8 @@ mkcd() {
 # ── gclone: clone a GitHub repo and cd into it ────────────────────────────────
 gclone() {
     # Problem: git clone then cd is tedious for repos cloned frequently.
-    # Usage: gclone owner/repo  OR  gclone full-url
+    # Usage: gclone owner/repo OR gclone full-url
+
     local target="$1"
     [[ -z "$target" ]] && { echo "Usage: gclone <owner/repo|url>" >&2; return 1; }
 
@@ -22,34 +23,104 @@ gclone() {
 
     local repo_name
     repo_name="$(basename "${target%.git}")"
+
     git clone "$target" && cd "$repo_name"
 }
 
-# ── ginit: init a new Go module and create main.go ────────────────────────────
-ginit() {
-    # Problem: starting a new Go project requires several boilerplate steps.
-    # Usage: ginit [module-path]
-    local module="${1:-$(basename "$(pwd)")}"
-    go mod init "$module"
-    cat > main.go <<'EOF'
-package main
+# ── rinit: initialize a new Rust project ──────────────────────────────────────
+rinit() {
+    # Problem: creating a Rust project requires several manual setup steps.
+    # Usage: rinit [project-name]
 
-import "fmt"
+    local project="${1:-$(basename "$PWD")}"
 
-func main() {
-	fmt.Println("hello")
+    if [[ -e "$project" ]]; then
+        echo "Path already exists: $project" >&2
+        return 1
+    fi
+
+    cargo new "$project" --bin || return 1
+    cd "$project" || return 1
+
+    echo "Initialized Rust project: $project"
+    echo "Run: cargo run"
 }
-EOF
-    echo "Initialized Go module: $module"
+
+# ── rlib: initialize a Rust library ───────────────────────────────────────────
+rlib() {
+    # Problem: starting a reusable Rust library requires remembering Cargo flags.
+    # Usage: rlib [project-name]
+
+    local project="${1:-$(basename "$PWD")}"
+
+    if [[ -e "$project" ]]; then
+        echo "Path already exists: $project" >&2
+        return 1
+    fi
+
+    cargo new "$project" --lib || return 1
+    cd "$project" || return 1
+
+    echo "Initialized Rust library: $project"
+}
+
+# ── rrun: build and run the current Rust project ───────────────────────────────
+rrun() {
+    # Problem: repeatedly typing cargo run interrupts development flow.
+    cargo run "$@"
+}
+
+# ── rcheck: check Rust code without producing an executable ────────────────────
+rcheck() {
+    # Problem: cargo check is faster than a full build during development.
+    cargo check "$@"
+}
+
+# ── rtest: run Rust tests ─────────────────────────────────────────────────────
+rtest() {
+    # Problem: running project tests should be quick to invoke.
+    cargo test "$@"
+}
+
+# ── rbuild: build the Rust project ────────────────────────────────────────────
+rbuild() {
+    # Problem: building debug or release binaries requires remembering flags.
+    # Usage: rbuild [release]
+
+    if [[ "$1" == "release" ]]; then
+        cargo build --release
+    else
+        cargo build
+    fi
+}
+
+# ── rfmt: format Rust source code ──────────────────────────────────────────────
+rfmt() {
+    # Problem: formatting Rust code manually is unnecessary.
+    cargo fmt --all "$@"
+}
+
+# ── rlint: run Rust Clippy ────────────────────────────────────────────────────
+rlint() {
+    # Problem: identifying common Rust mistakes and improving code quality.
+    cargo clippy --all-targets --all-features -- "$@"
+}
+
+# ── rdoc: generate and open Rust documentation ────────────────────────────────
+rdoc() {
+    # Problem: generating project documentation requires remembering Cargo flags.
+    cargo doc --open "$@"
 }
 
 # ── gotest-watch: run tests on file change using entr ─────────────────────────
-gotest_watch() {
-    # Problem: waiting to re-run tests manually breaks flow.
+rwatch() {
+    # Problem: waiting to re-run Rust tests manually breaks development flow.
     if ! command -v entr &>/dev/null; then
-        echo "entr is not installed (pacman -S entr)" >&2; return 1
+        echo "entr is not installed (sudo pacman -S entr)" >&2
+        return 1
     fi
-    find . -name '*.go' | entr -c go test ./...
+
+    find src tests -type f -name '*.rs' 2>/dev/null | entr -c cargo test
 }
 
 # ── port: show what's listening on a port ─────────────────────────────────────
@@ -63,48 +134,30 @@ port() {
 killport() {
     # Problem: freeing a port is a three-command lookup without this.
     [[ -z "$1" ]] && { echo "Usage: killport <number>" >&2; return 1; }
+
     local pid
-    pid="$(ss -tlnp "sport = :$1" | awk 'NR>1 {print $6}' | grep -oP 'pid=\K[0-9]+')"
+    pid="$(ss -tlnp "sport = :$1" | grep -oP 'pid=\K[0-9]+' | sort -u)"
+
     if [[ -z "$pid" ]]; then
         echo "Nothing listening on port $1"
         return 0
     fi
-    echo "Killing PID $pid on port $1"
-    kill -9 "$pid"
+
+    echo "Killing PID(s) $pid on port $1"
+    echo "$pid" | xargs -r kill
 }
 
-# ── lg: show last N git commits in oneline format (default 10) ────────────────
-# (Separate from alias because it takes an arg)
+# ── glog: show last N git commits in oneline format (default 10) ──────────────
 glog() {
     # Problem: git log with options is long to type; most useful default is oneline+graph.
-    git log --oneline --graph --decorate --all -"${1:-10}"
-}
-
-# ── ghpr: open a GitHub pull request for the current branch ───────────────────
-ghpr() {
-    # Problem: opening a PR requires clicking; one command is faster.
-    local remote
-    remote="$(git remote get-url origin 2>/dev/null)" || { echo "Not a git repo" >&2; return 1; }
-    local repo
-    repo="$(echo "$remote" | sed -E 's|git@github.com:||; s|\.git$||; s|https://github.com/||')"
-    local branch
-    branch="$(git branch --show-current)"
-    local url="https://github.com/${repo}/compare/${branch}?expand=1"
-    echo "Opening: $url"
-    xdg-open "$url" 2>/dev/null || echo "$url"
-}
-
-# ── up: update mise toolchains ─────────────────────────────────────────────────
-up() {
-    # Problem: keeping runtimes fresh requires several commands.
-    echo "==> mise upgrade"
-    mise upgrade
+    git log --oneline --graph --decorate --all "-${1:-10}"
 }
 
 # ── dotfiles: jump to the dotfiles repo ───────────────────────────────────────
 dotfiles() {
     # Problem: the dotfiles repo path changes between machines; one function, one place.
     local df_dir="${DOTFILES_DIR:-${HOME}/Alien/dotfiles}"
+
     if [[ -d "$df_dir" ]]; then
         cd "$df_dir"
     else

@@ -3,6 +3,7 @@ format = """
 [╰─](bold cyan)$character """
 
 right_format = """
+$nix_shell\
 $python\
 $golang\
 $rust\
@@ -189,6 +190,15 @@ format = "[󱎫 $duration]($style) "
 success_symbol = "[❯](bold green)"
 error_symbol = "[❯](bold red)"
 vimcmd_symbol = "[❮](bold cyan)"
+
+
+# ══════════════════════════════════════════════
+# NIX SHELL
+# ══════════════════════════════════════════════
+[nix_shell]
+symbol = " "
+style = "bold cyan"
+format = "[$symbol$state]($style) "
 
 
 # ══════════════════════════════════════════════

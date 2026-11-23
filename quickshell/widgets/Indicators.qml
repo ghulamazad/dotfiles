@@ -1,5 +1,5 @@
-// Status icons at the right of the bar: Bluetooth, network, sound, CPU,
-// battery. Icons only. Every one opens a dropdown panel with the same look
+// Status icons at the right of the bar: Bluetooth, network, sound, display,
+// CPU, battery. Icons only. Every one opens a dropdown panel with the same look
 // (modules/*Panel.qml); there are no terminal tools behind them.
 // Sound: click opens the panel, right-click mutes, scroll changes the volume.
 import QtQuick
@@ -46,6 +46,12 @@ Row {
             text: (Audio.muted || Audio.volume === 0) ? Icons.volumeMuted : Icons.volume(Audio.volume)
             color: Audio.muted ? Theme.red : Theme.text
         }
+    }
+
+    BarButton {
+        active: UIState.panel === "display"
+        onClicked: UIState.togglePanel("display")
+        Txt { text: Icons.monitor }
     }
 
     BarButton {
