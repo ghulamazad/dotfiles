@@ -23,8 +23,9 @@ Singleton {
     // Config.px(n), which scales n by fontSize / 12, so the whole interface
     // grows or shrinks together. 12 is the original size; 15 suits a 14-inch
     // 1920x1080 screen at scale 1. Try 14 to 17.
-    readonly property string fontFamily: "VictorMono Nerd Font"
-    readonly property int fontSize: 17
+    // readonly property string fontFamily: "VictorMono Nerd Font"
+    readonly property string fontFamily: "Iosevka Nerd Font"
+    readonly property int fontSize: 16
 
     readonly property real uiScale: fontSize / 12
     function px(n) { return Math.max(1, Math.round(n * uiScale)); }

@@ -1,6 +1,7 @@
 # Font
-font-family = VictorMono Nerd Font
-font-size = 14
+# font-family = VictorMono Nerd Font
+font-family = Iosevka Nerd Font
+font-size = 16
 
 # Window
 background-opacity = 1
