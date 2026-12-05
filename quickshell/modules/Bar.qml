@@ -1,11 +1,10 @@
 // The only panel: a flat top bar, one per monitor.
-//   left:   Arch logo (opens the launcher), workspaces 1 to 5
-//   center: weekday and time (click for the date)
-//   right:  collapsed tray, Bluetooth, network, sound, display, CPU, battery
-// Every item on the right and the clock opens a dropdown panel in the same style.
+//   left:   logo (opens the launcher), workspaces
+//   center: weekday, date and time (click for the calendar)
+//   right:  Bluetooth, Wi-Fi, volume (each opens a small dropdown)
 //
 // Exclusion mode stays Auto: with three anchors Quickshell reserves exactly the
-// bar's height, so Hyprland tiles below it. SUPER+SHIFT+SPACE hides the bar.
+// bar's height, so Hyprland tiles below it.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -23,7 +22,6 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: UIState.barVisible
         anchors {
             top: true
             left: true
@@ -40,22 +38,18 @@ Variants {
             spacing: Config.px(4)
 
             BarButton {
-                onClicked: UIState.toggleLauncher("apps")
-                Txt { text: Icons.arch; font.pixelSize: Config.px(15); color: Theme.accent }
+                onClicked: UIState.toggleLauncher()
+                Txt { text: Icons.nixos; font.pixelSize: Config.px(15); color: Theme.accent }
             }
             Workspaces {}
         }
 
         Clock { anchors.centerIn: parent }
 
-        Row {
+        Indicators {
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Config.px(4)
-
-            Tray {}
-            Indicators {}
         }
     }
 }

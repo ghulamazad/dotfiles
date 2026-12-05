@@ -55,35 +55,28 @@ Variants {
 
         Divider {}
 
-       Item { 
-        width: parent.width
-        height: Config.px(32)
-            // Left arrow
+        Item {
+            width: parent.width
+            height: Config.px(32)
+
             BarButton {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: win.shift(-1)
-
                 Txt { text: Icons.chevronLeft }
             }
 
-            // Exactly centered title
             Txt {
                 anchors.centerIn: parent
-                text: Qt.formatDate(
-                    new Date(win.viewYear, win.viewMonth, 1),
-                    "MMMM yyyy"
-                )
+                text: Qt.formatDate(new Date(win.viewYear, win.viewMonth, 1), "MMMM yyyy")
                 font.bold: true
                 font.pixelSize: Config.px(16)
             }
 
-            // Right arrow
             BarButton {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: win.shift(1)
-
                 Txt { text: Icons.chevronRight }
             }
         }

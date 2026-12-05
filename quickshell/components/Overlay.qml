@@ -5,7 +5,7 @@
 //  * `progress` goes 0 to 1 while opening: use it for fade or scale.
 //
 // Every Quickshell surface uses a namespace starting with "qs-" so one layer
-// rule in hypr/window-rules.lua can blur them all.
+// rule in hyprland/rules.lua can blur them all.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland

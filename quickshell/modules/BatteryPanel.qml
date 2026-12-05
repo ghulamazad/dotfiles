@@ -1,10 +1,8 @@
-// Battery panel: charge level, state, time left, and the power profile
-// (Power saver / Balanced / Performance, through power-profiles-daemon).
-// UNTESTED at runtime.
+// Battery panel: percentage, state (charging, discharging, ...) and the time
+// left or to full, when UPower knows it. UNTESTED at runtime.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Services.UPower
 import qs.components
 import qs.config
 import qs.services
@@ -18,71 +16,35 @@ Variants {
         required property var modelData
         screen: modelData
         name: "battery"
-
-        readonly property bool full: Battery.present && Battery.device !== null
-                                     && Battery.device.state === UPowerDeviceState.FullyCharged
-        readonly property string stateText: !Battery.present ? "NO BATTERY"
-            : Battery.charging ? "CHARGING" : (full ? "FULLY CHARGED" : "ON BATTERY")
+        cardWidth: Config.px(260)
 
         PanelHeader { title: "Battery" }
 
-        SectionLabel { text: win.stateText; width: parent.width; color: Battery.charging ? Theme.green : Theme.subtext }
-
         Txt {
-            width: parent.width
-            visible: Battery.present
             text: Battery.percent + "%"
             font.pixelSize: Config.px(34)
             font.bold: true
-            color: Battery.low ? Theme.red : Theme.text
+            color: Battery.low ? Theme.red : (Battery.charging ? Theme.green : Theme.text)
         }
 
-        Meter {
-            visible: Battery.present
-            label: Battery.timeText === "" ? "" : (Battery.charging ? "TIME TO FULL" : "TIME LEFT")
-            valueText: Battery.timeText
-            fraction: Battery.fraction
-            barColor: Battery.low ? Theme.red : (Battery.charging ? Theme.green : Theme.accent)
-        }
-
-        Divider { visible: Battery.present }
-
-        Column {
+        Rectangle {
             width: parent.width
-            spacing: Config.px(8)
-            visible: Battery.present
-
-            SectionLabel { text: "POWER PROFILE" }
-            Row {
-                width: parent.width
-                spacing: Config.px(6)
-                Choice {
-                    count: PowerProfiles.hasPerformanceProfile ? 3 : 2
-                    label: "Saver"
-                    active: PowerProfiles.profile === PowerProfile.PowerSaver
-                    onClicked: PowerProfiles.profile = PowerProfile.PowerSaver
-                }
-                Choice {
-                    count: PowerProfiles.hasPerformanceProfile ? 3 : 2
-                    label: "Balanced"
-                    active: PowerProfiles.profile === PowerProfile.Balanced
-                    onClicked: PowerProfiles.profile = PowerProfile.Balanced
-                }
-                Choice {
-                    visible: PowerProfiles.hasPerformanceProfile
-                    count: 3
-                    label: "Performance"
-                    active: PowerProfiles.profile === PowerProfile.Performance
-                    onClicked: PowerProfiles.profile = PowerProfile.Performance
-                }
+            height: Config.px(6)
+            color: Theme.surface
+            border.color: Theme.border
+            border.width: 1
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, Battery.fraction))
+                height: parent.height
+                color: Battery.low ? Theme.red : (Battery.charging ? Theme.green : Theme.accent)
             }
         }
 
+        Txt { text: Battery.stateText }
+
         Txt {
-            width: parent.width
-            visible: !Battery.present
-            wrapMode: Text.WordWrap
-            text: "No battery found on this machine."
+            visible: Battery.timeText !== ""
+            text: (Battery.charging ? "Full in " : "Time left: ") + Battery.timeText
             color: Theme.subtext
         }
     }

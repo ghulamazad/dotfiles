@@ -1,6 +1,5 @@
-// Sound panel: output volume slider, mute and microphone toggles, and the list
-// of output devices (click one to make it the default). Same look as the other
-// bar panels. UNTESTED at runtime.
+// Sound panel: output volume slider, mute switch, and the output devices
+// (click one to make it the default). UNTESTED at runtime.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -27,9 +26,10 @@ Variants {
             return node.nickname !== "" ? node.nickname : (node.description !== "" ? node.description : node.name);
         }
 
-        PanelHeader { title: "Sound" }
+        // Device nodes must be tracked for their audio properties to be valid.
+        PwObjectTracker { objects: win.sinks }
 
-        SectionLabel { text: Audio.available ? "OUTPUT: " + win.label(Audio.sink).toUpperCase() : "NO AUDIO OUTPUT"; width: parent.width }
+        PanelHeader { title: "Sound" }
 
         Row {
             width: parent.width
@@ -59,14 +59,18 @@ Variants {
             }
         }
 
-        Divider {}
+        ToggleRow {
+            visible: Audio.available
+            label: "Mute"
+            checked: Audio.muted
+            onToggled: Audio.toggleMute()
+        }
 
-        Column {
+        Txt {
             width: parent.width
-            spacing: Config.px(8)
-            SectionLabel { text: "TOGGLES" }
-            ToggleRow { label: "Mute"; checked: Audio.muted; onToggled: Audio.toggleMute() }
-            ToggleRow { label: "Microphone muted"; visible: Audio.micAvailable; checked: Audio.micMuted; onToggled: Audio.toggleMic() }
+            visible: !Audio.available
+            text: "No audio output."
+            color: Theme.subtext
         }
 
         Divider {}
@@ -80,7 +84,6 @@ Variants {
                 model: win.sinks
 
                 delegate: ListRow {
-                    id: row
                     required property var modelData
                     glyph: /headphone|headset/i.test(modelData.name + modelData.description) ? Icons.headphones : Icons.speaker
                     glyphColor: Audio.sink === modelData ? Theme.accent : Theme.text

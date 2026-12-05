@@ -1,6 +1,6 @@
-// Workspace numbers 1 to 5 are always shown; any other
-// workspace in use is added after them. Hyprland owns the workspaces; this only
-// displays them and asks Hyprland to switch.
+// Workspace numbers 1 to 5 are always shown; any other workspace in use is
+// added after them. Hyprland owns the workspaces; this only displays them and
+// asks Hyprland to switch.
 //   active   accent colour, bold, underlined
 //   in use   normal text
 //   empty    dim
@@ -22,6 +22,14 @@ Row {
         return Array.from(set).sort((a, b) => a - b);
     }
     readonly property int current: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
+
+    // Hyprland 0.55 and newer, with a Lua config, dispatches Lua expressions.
+    // Quickshell reports which kind the running Hyprland uses.
+    function focusWorkspace(id) {
+        Hyprland.dispatch(Hyprland.usingLua
+            ? "hl.dsp.focus({ workspace = " + id + " })"
+            : "workspace " + id);
+    }
 
     Repeater {
         model: root.ids
@@ -54,8 +62,7 @@ Row {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                // Hyprland >= 0.55 dispatches Lua expressions, not "workspace 3".
-                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + ws.modelData + " })")
+                onClicked: root.focusWorkspace(ws.modelData)
             }
         }
     }

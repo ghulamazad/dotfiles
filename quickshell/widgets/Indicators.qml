@@ -1,27 +1,33 @@
-// Status icons at the right of the bar: Bluetooth, network, sound, display,
-// CPU, battery. Icons only. Every one opens a dropdown panel with the same look
-// (modules/*Panel.qml); there are no terminal tools behind them.
-// Sound: click opens the panel, right-click mutes, scroll changes the volume.
+// Status icons at the right of the bar: Bluetooth, Wi-Fi, volume, battery.
+// Each one opens its dropdown panel (modules/*Panel.qml).
+// Volume: click opens the panel, right-click mutes, scroll changes the volume.
 import QtQuick
 import Quickshell.Bluetooth
+import Quickshell.Networking
 import qs.components
-import qs.config
 import qs.services
 import qs.themes
 
 Row {
     id: root
     spacing: 0
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
+    // Bluetooth
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btOn: adapter !== null && adapter.enabled
     readonly property bool btConnected: Array.from(Bluetooth.devices.values).some(d => d.connected)
 
+    // Network: the first Wi-Fi device and the first wired device, if any.
+    readonly property var devices: Array.from(Networking.devices.values)
+    readonly property var wifiDevice: devices.find(d => d.type === DeviceType.Wifi) || null
+    readonly property var wiredDevice: devices.find(d => d.type === DeviceType.Wired) || null
+    readonly property bool wifiConnected: wifiDevice !== null && wifiDevice.connected
+    readonly property bool wiredConnected: wiredDevice !== null && wiredDevice.connected
+
     BarButton {
         visible: root.adapter !== null
-        active: UIState.bluetooth
-        onClicked: UIState.toggleBluetooth()
+        active: UIState.panel === "bluetooth"
+        onClicked: UIState.togglePanel("bluetooth")
         Txt {
             text: root.btConnected ? Icons.bluetoothConnected : (root.btOn ? Icons.bluetooth : Icons.bluetoothOff)
             color: root.btConnected ? Theme.accent : (root.btOn ? Theme.text : Theme.muted)
@@ -29,11 +35,14 @@ Row {
     }
 
     BarButton {
-        active: UIState.wifi
-        onClicked: UIState.toggleWifi()
+        active: UIState.panel === "wifi"
+        onClicked: UIState.togglePanel("wifi")
         Txt {
-            text: !Network.connected ? Icons.wifiOff : (Network.kind === "ethernet" ? Icons.wired : Icons.wifi)
-            color: Network.connected ? Theme.text : Theme.red
+            text: root.wifiConnected ? Icons.wifi
+                : root.wiredConnected ? Icons.wired
+                : Icons.wifiOff
+            color: !Networking.wifiEnabled && !root.wiredConnected ? Theme.muted
+                : (root.wifiConnected || root.wiredConnected) ? Theme.text : Theme.red
         }
     }
 
@@ -49,25 +58,18 @@ Row {
     }
 
     BarButton {
-        active: UIState.panel === "display"
-        onClicked: UIState.togglePanel("display")
-        Txt { text: Icons.monitor }
-    }
-
-    BarButton {
-        active: UIState.panel === "system"
-        onClicked: UIState.togglePanel("system")
-        Txt { text: Icons.cpu }
-    }
-
-    BarButton {
         visible: Battery.present
         active: UIState.panel === "battery"
         onClicked: UIState.togglePanel("battery")
         Txt {
-            text: Battery.charging ? Icons.batteryCharging : (Battery.low ? Icons.batteryAlert : Icons.battery(Battery.fraction))
-            color: Battery.low ? Theme.red : (Battery.charging ? Theme.green : Theme.text)
+            text: Battery.pluggedIn ? Icons.batteryCharging
+                : Battery.low ? Icons.batteryAlert
+                : Icons.battery(Battery.fraction)
+            color: Battery.low ? Theme.red : (Battery.pluggedIn ? Theme.green : Theme.text)
         }
-        Txt { text: Battery.percent + "%"; color: Battery.low ? Theme.red : Theme.subtext }
+        Txt {
+            text: Battery.percent + "%"
+            color: Battery.low ? Theme.red : Theme.subtext
+        }
     }
 }
