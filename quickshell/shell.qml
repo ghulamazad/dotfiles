@@ -22,6 +22,7 @@ ShellRoot {
     Launcher {}
     ClockPanel {}
     BluetoothPanel {}
+    PairingDialog {}
     WifiPanel {}
     SoundPanel {}
     BatteryPanel {}

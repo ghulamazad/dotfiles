@@ -310,13 +310,13 @@ hl.bind(
 -- fully dark.
 
 hl.bind(
-    "XF86MonitorBrightnessUp",
+    "XF86MonBrightnessUp",
     hl.dsp.exec_cmd("brightnessctl --quiet set 5%+"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
-    "XF86MonitorBrightnessDown",
+    "XF86MonBrightnessDown",
     hl.dsp.exec_cmd("brightnessctl --quiet --min-value=2 set 5%-"),
     { locked = true, repeating = true }
 )

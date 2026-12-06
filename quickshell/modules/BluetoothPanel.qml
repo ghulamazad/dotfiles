@@ -6,9 +6,8 @@
 // Scanning runs only while the panel is open (or while a pairing is running),
 // so the radio is not scanning all day.
 //
-// Pairing uses BlueZ with no agent running, so only "Just Works" devices pair
-// (earbuds, speakers, most mice). Devices that need a PIN or a yes/no
-// confirmation (some keyboards, phones) need `bluetoothctl` once.
+// Pairing questions (confirm a code, enter a PIN) appear as a popup from
+// modules/PairingDialog.qml, fed by the agent in services/BluetoothAgent.qml.
 // UNTESTED at runtime.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -52,12 +51,23 @@ Variants {
         }
 
         // Connected first, then paired, then the rest; by name inside each group.
+        // BlueZ often lists one nearby device several times (phones and TVs
+        // change their address, earbuds show up as both classic and low energy),
+        // so devices that are not paired are shown once per name, and not at all
+        // if a paired device already has that name.
         readonly property var devices: {
             if (adapter === null) return [];
             const rank = d => d.connected ? 0 : (d.paired ? 1 : 2);
-            return Array.from(adapter.devices.values)
+            const all = Array.from(adapter.devices.values)
                 .filter(d => d.paired || (d.name !== "" && d.name !== d.address.replace(/:/g, "-")))
                 .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+            const seen = new Set(all.filter(d => d.paired).map(d => d.name));
+            return all.filter(d => {
+                if (d.paired) return true;
+                if (seen.has(d.name)) return false;
+                seen.add(d.name);
+                return true;
+            }).slice(0, 15);
         }
 
         function activate(d) {
