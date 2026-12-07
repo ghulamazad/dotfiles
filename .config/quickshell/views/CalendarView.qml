@@ -49,7 +49,7 @@ NavScope {
         Column {
             spacing: 2
             Txt {
-                text: Qt.formatDateTime(root.today, Config.clock24h ? "HH:mm" : "h:mm AP")
+                text: Qt.formatDateTime(root.today, Config.clock24h ? "HH:mm" : "hh:mm AP")
                 role: "display"
             }
             Txt {

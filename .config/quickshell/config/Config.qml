@@ -15,12 +15,12 @@ Singleton {
     readonly property real scale: 1.0
 
     readonly property int barHeight: 32
-    readonly property bool clock24h: true
+    readonly property bool clock24h: false
     // Power menu commands. Lock needs a locker: see nixos/lock.nix (hyprlock).
     readonly property var lockCommand: ["hyprlock"]
     readonly property string terminal: "ghostty"
     // Relative to $HOME. Used by modules/Wallpaper.qml.
-    readonly property string wallpaper: "Pictures/wallpapers/wallpaper.jpg"
+    readonly property string wallpaper: "Pictures/wallpapers/miles-morales-watcher-im.jpg"
     // How long a notification stays (milliseconds), and how many show at once.
     readonly property int notifyTimeout: 6000
     readonly property int notifyMax: 4

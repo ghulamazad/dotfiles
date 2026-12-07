@@ -48,7 +48,7 @@ Variants {
             workspaceIds: bar.ids
             workspaceUsed: bar.used
             workspaceFocused: bar.focused
-            time: Qt.formatDateTime(clock.date, Config.clock24h ? "HH:mm" : "h:mm AP")
+            time: Qt.formatDateTime(clock.date, Config.clock24h ? "HH:mm" : "hh:mm AP")
             date: Qt.formatDateTime(clock.date, "ddd d MMM")
             openPanel: UIState.panel
             dnd: Notifs.quiet
