@@ -9,25 +9,25 @@ alias ....='cd ../../..'
 alias -- -='cd -'                  # return to previous directory
 
 # ── ls → eza (modern ls with git status) ─────────────────────────────────────
-if command -v eza &>/dev/null; then
-    alias ls='eza --icons --group-directories-first'
-    alias ll='eza -lah --icons --group-directories-first --git'
-    alias lt='eza --tree --icons --level=2 --group-directories-first'
-    alias la='eza -a --icons --group-directories-first'
-else
-    alias ll='ls -lAh'
-    alias la='ls -A'
-fi
-
 # if command -v eza &>/dev/null; then
-#     alias ls='eza -lh --group-directories-first --icons=auto'
-#     alias lsa='ls -a'
-#     alias lt='eza --tree --level=2 --long --icons --git'
-#     alias lta='lt -a'
+#     alias ls='eza --icons --group-directories-first'
+#     alias ll='eza -lah --icons --group-directories-first --git'
+#     alias lt='eza --tree --icons --level=2 --group-directories-first'
+#     alias la='eza -a --icons --group-directories-first'
 # else
 #     alias ll='ls -lAh'
 #     alias la='ls -A'
 # fi
+
+if command -v eza &>/dev/null; then
+    alias ls='eza -lh --group-directories-first --icons=auto'
+    alias lsa='ls -a'
+    alias lt='eza --tree --level=2 --long --icons --git'
+    alias lta='lt -a'
+else
+    alias ll='ls -lAh'
+    alias la='ls -A'
+fi
 
 # ── Editor ────────────────────────────────────────────────────────────────────
 alias v='nvim'
