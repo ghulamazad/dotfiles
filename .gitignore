@@ -4,3 +4,4 @@
 *.pem
 # Neovim plugin lockfile is kept; local state is not.
 nvim/.luarc.json.local
+/.config/git/local
