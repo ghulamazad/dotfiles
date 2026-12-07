@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+if [[ "$PWD" == "$HOME/Alien" ]]; then
+    clear
+    return
+fi
+
+if [[ -f flake.nix ]] && command -v nix &>/dev/null; then
+    tmux new-window -dn term -c "$PWD" 'nix develop --command zsh || exec zsh'
+    if nix develop --command nvim .; then
+        clear
+    fi
+else
+    tmux new-window -dn term -c "$PWD"
+    nvim .
+    clear
+fi

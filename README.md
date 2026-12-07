@@ -1,22 +1,28 @@
-# azad-dotfiles
+# dotfiles
 
-A minimal Arch Linux developer desktop. Hyprland, Dark Petrol Lagoon palette and VictorMono Nerd Font everywhere.
+Personal Hyprland desktop on NixOS: Hyprland, Quickshell, Neovim, Ghostty, tmux, and zsh.
 
-## Install
+## Layout
 
-Fresh Arch install, as your normal user, from inside this repo:
-
-```sh
-scripts/install-packages.sh      # official repos only; asks before running sudo pacman
-scripts/install-config.sh        # copies config into ~; no sudo, no backups
+```
+dotfiles/
+├── .config/
+│   ├── hypr/  quickshell/  nvim/  ghostty/  btop/  tmux/
+│   ├── lazygit/  git/  tmux-sessionizer/
+│   └── starship.toml
+├── .local/scripts/        # copied to ~/.local/scripts
+├── Pictures/wallpapers/   # copied to ~/Pictures/wallpapers
+├── .zshrc
+├── .zsh/
+├── .stow-local-ignore     # files Stow must not link
+├── .gitignore
+└── stow.sh                # deploy script
 ```
 
-Add `--dry-run` to either script to preview, `--yes` to skip its own prompts.
-The config installer asks before overwriting a file that differs from the repo.
-`scripts/uninstall.sh` removes the copies it made, unless you edited them since.
+## How it is deployed
 
-Then log in (SDDM, or `start-hyprland` from a TTY) and check:
-
-```sh
-hyprctl configerrors
-```
+| What | How | Why |
+|---|---|---|
+| Everything under `.config/`, `.zshrc`, `.zsh/` | Symlinked by Stow | Live editing, no drift between repo and system |
+| `.local/scripts/` | Copied (always overwritten) | Scripts stay independent of the repo |
+| `Pictures/wallpapers/` | Copied (only new or newer files) | Large files, local additions are kept |
