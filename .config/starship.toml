@@ -200,7 +200,6 @@ symbol = " "
 style = "bold cyan"
 format = "[$symbol$state]($style) "
 
-
 # ══════════════════════════════════════════════
 # DISABLED / NOISY MODULES
 # ══════════════════════════════════════════════
