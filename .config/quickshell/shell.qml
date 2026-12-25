@@ -54,4 +54,8 @@ ShellRoot {
         target: "notifications"
         function toggleDnd(): void { Notifs.dnd = !Notifs.dnd; }
     }
+    IpcHandler {
+        target: "tray"
+        function toggle(): void { UIState.toggleTray(); }
+    }
 }

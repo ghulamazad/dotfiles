@@ -1,7 +1,8 @@
-// Power menu: lock, suspend, log out, reboot, power off.
-//   Up / Down select      Enter act      Esc close
+// Power menu as a row of big icon tiles (lock, suspend, log out, reboot,
+// power off), in the style of the GNOME power dialog.
+//   Left / Right (or H / L, Tab) select      Enter act      Esc close
 // Log out, reboot and power off ask for a second Enter before they run, so one
-// slip of the keyboard cannot end the session.
+// slip of the keyboard cannot end the session. The tile then turns red.
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.components
@@ -35,6 +36,13 @@ NavScope {
     }
     onActivated: index => run(index)
 
+    // Left / Right and the vim keys move across the row (Up / Down and Tab
+    // are already handled by NavScope).
+    onKeyPressed: event => {
+        if (event.key === Qt.Key_Right || event.key === Qt.Key_L) { move(1); event.accepted = true; }
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { move(-1); event.accepted = true; }
+    }
+
     Column {
         id: col
         width: parent.width
@@ -42,25 +50,71 @@ NavScope {
 
         PanelHeader { title: "Power" }
 
-        Column {
+        Row {
+            id: row
             width: parent.width
 
             Repeater {
                 model: root.actions
-                delegate: ListItem {
+                delegate: Item {
+                    id: tile
                     required property var modelData
                     required property int index
-                    width: parent.width
-                    glyph: modelData.glyph
-                    glyphColor: root.armed === index ? Theme.danger : Theme.textDim
-                    title: root.armed === index ? "Press Enter to confirm" : modelData.name
-                    subtitle: root.armed === index ? modelData.name : ""
-                    current: root.activeFocus && root.currentIndex === index
-                    onClicked: { root.currentIndex = index; root.run(index); }
+                    readonly property bool current: root.activeFocus && root.currentIndex === index
+                    readonly property bool isArmed: root.armed === index
+
+                    width: row.width / root.actions.length
+                    height: Theme.s(92)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: Theme.sp1
+                        radius: Theme.rMd
+                        color: tile.isArmed ? Theme.danger
+                             : tile.current ? Theme.raised
+                             : area.pressed ? Theme.pressed
+                             : area.containsMouse ? Theme.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.tFast } }
+                    }
+                    Rectangle {      // selection edge, along the top
+                        visible: tile.current && !tile.isArmed
+                        width: parent.width - Theme.s(28)
+                        height: 2
+                        radius: 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: Theme.sp1
+                        color: Theme.accent
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Theme.sp2
+                        Icon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: tile.modelData.glyph
+                            size: Theme.s(28)
+                            color: tile.isArmed ? Theme.accentInk
+                                 : tile.current ? Theme.accent : Theme.textDim
+                        }
+                        Txt {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            role: "small"
+                            text: tile.isArmed ? "Confirm?" : tile.modelData.name
+                            color: tile.isArmed ? Theme.accentInk
+                                 : tile.current ? Theme.text : Theme.textDim
+                        }
+                    }
+
+                    MouseArea {
+                        id: area
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: { root.currentIndex = tile.index; root.run(tile.index); }
+                    }
                 }
             }
         }
 
-        KeyHints { hints: [["↑↓", "select"], ["Enter", "run"], ["esc", "close"]] }
+        KeyHints { hints: [["←→", "select"], ["Enter", "run"], ["esc", "close"]] }
     }
 }

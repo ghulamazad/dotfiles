@@ -7,6 +7,8 @@ import Quickshell
 Singleton {
     property bool launcher: false
     property string panel: ""       // calendar, bluetooth, wifi, sound or battery
+    property bool trayOpen: false
+    function toggleTray() { trayOpen = !trayOpen; }
 
     function closeAll() { launcher = false; panel = ""; }
 

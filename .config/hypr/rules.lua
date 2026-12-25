@@ -17,3 +17,20 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Small floating terminal windows started by the keybindings.
+hl.window_rule({
+    name = "floating-popups",
+    match = { class = "^com\\.thesystemsdev\\.(todo|btop)$" },
+    float = true,
+    size = "1200 800",
+    center = true,
+})
+
+-- mpv opens as a floating window.
+hl.window_rule({
+    name = "mpv-float",
+    match = { class = "^mpv$" },
+    float = true,
+    size = "1200 800",
+    center = true,
+})

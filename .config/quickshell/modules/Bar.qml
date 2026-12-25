@@ -10,6 +10,7 @@ import qs.config
 import qs.services
 import qs.themes
 import qs.views
+import Quickshell.Services.SystemTray
 
 Variants {
     model: Quickshell.screens
@@ -42,6 +43,12 @@ Variants {
             return Array.from(set).sort((a, b) => a - b);
         }
 
+        readonly property var trayList: Array.from(SystemTray.items.values)
+        readonly property var trayItems: trayList.map(i => ({
+            title: i.tooltipTitle || i.title || i.id,
+            iconSource: i.icon || ""
+        }))
+
         BarView {
             anchors.fill: parent
 
@@ -56,6 +63,14 @@ Variants {
             focusRunning: Focus.running
             focusText: Focus.clockText
             focusPhase: Focus.phase
+            trayItems: bar.trayItems
+            trayOpen: UIState.trayOpen
+            cpuText: Vitals.cpuText
+            ramText: Vitals.ramText
+            diskText: Vitals.diskText
+            diskLow: Vitals.diskLow
+            cpuHot: Vitals.cpuHot
+            ramHot: Vitals.ramHot
 
             btAvailable: Connectivity.btAvailable
             btGlyph: Connectivity.btConnected ? Icons.bluetoothConnected
@@ -84,6 +99,18 @@ Variants {
             onStatusClicked: name => UIState.togglePanel(name)
             onStatusRightClicked: name => { if (name === "sound") Audio.toggleMute(); }
             onStatusWheel: (name, delta) => { if (name === "sound") Audio.setVolume(Audio.volume + (delta > 0 ? 0.05 : -0.05)); }
+                        onTrayToggled: UIState.toggleTray()
+            onTrayClicked: (index, x, y) => {
+                const item = bar.trayList[index];
+                if (!item) return;
+                if (item.onlyMenu) item.display(bar, x, y);
+                else item.activate();
+            }
+            onTrayMiddleClicked: index => { if (bar.trayList[index]) bar.trayList[index].secondaryActivate(); }
+            onTrayRightClicked: (index, x, y) => {
+                const item = bar.trayList[index];
+                if (item && item.hasMenu) item.display(bar, x, y);
+            }
         }
     }
 }

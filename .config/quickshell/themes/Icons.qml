@@ -50,6 +50,9 @@ Singleton {
     readonly property string timer: "󱎫"
     readonly property string chip: "󰘚"
     readonly property string sun: "󰃠"
+    readonly property string memory: "󰍛"
+    readonly property string home: "󰋜"
+    readonly property string disk: "󰋊"     // disk
 
     function battery(fraction) {
         if (fraction > 0.95) return batteryFull;

@@ -44,6 +44,7 @@ hl.config({
 
     dwindle = {
         preserve_split = true,
+        force_split    = 2,   -- always open the new window on the right / bottom
     },
 
     -- A plain tiling window manager: windows appear and move instantly.

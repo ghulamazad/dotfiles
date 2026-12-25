@@ -105,3 +105,6 @@ alias free='free -h'
 alias path='printf "%s\n" "${path[@]}"'  # one entry per line
 alias reload='exec zsh'             # reload shell without losing session
 alias myip='curl -s ifconfig.me'
+
+# --- NIX ------------------------
+alias np="run nix develop -c zsh"

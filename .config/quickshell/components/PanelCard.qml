@@ -2,6 +2,7 @@
 // Place it inside an Overlay. It sizes itself to its content and never gets
 // wider than the screen (so it still fits on a small display).
 //   align: "right" | "center" | "left"  (which bar edge it hangs from)
+//          "middle"  a floating popup in the centre of the screen (square flat card, like the rest)
 import QtQuick
 import qs.themes
 
@@ -19,10 +20,11 @@ Surface {
     readonly property int maxWidth: parent ? parent.width - Theme.gap * 2 : cardWidth
     width: Math.min(cardWidth, maxWidth)
     height: Math.min(col.implicitHeight + Theme.sp3 * 2, parent ? parent.height - topOffset - Theme.gap : 9999)
-    x: align === "center" ? (parent.width - width) / 2
+    readonly property bool floating: align === "middle"
+    x: align === "center" || floating ? (parent.width - width) / 2
      : align === "left" ? Theme.gap
      : parent.width - width - Theme.gap
-    y: topOffset + (1 - progress) * -Theme.s(8)
+    y: (floating ? (parent.height - height) / 2 : topOffset) + (1 - progress) * -Theme.s(8)
     opacity: progress
     clip: true
     transformOrigin: Item.Top

@@ -175,3 +175,16 @@ json() {
         jq . | bat --language=json --paging=never
     fi
 }
+
+
+# --- COMMAND HELPERS ------------------------
+
+# Print the original command before executing it.
+# "$@" preserves argument boundaries and quoting.
+run() {
+    print -r -- ""
+    print -P -- "%F{cyan}----- Original command ----- %f"
+    print -r -- "$*"
+    print -P -- "%F{cyan}----------------------------%f"
+    "$@"
+}

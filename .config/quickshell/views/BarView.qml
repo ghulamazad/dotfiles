@@ -37,6 +37,14 @@ Item {
     property bool focusRunning: false
     property string focusText: ""
     property string focusPhase: "focus"
+    property var trayItems: []             // background apps: { title, iconSource }
+    property bool trayOpen: false
+    property string cpuText: ""
+    property string ramText: ""
+    property bool cpuHot: false
+    property bool ramHot: false
+    property string diskText: ""
+    property bool diskLow: false
 
     // -- events
     signal launcherClicked()
@@ -45,6 +53,10 @@ Item {
     signal statusClicked(string name)
     signal statusRightClicked(string name)
     signal statusWheel(string name, int delta)
+    signal trayToggled()
+    signal trayClicked(int index, real x, real y)
+    signal trayMiddleClicked(int index)
+    signal trayRightClicked(int index, real x, real y)
 
     // Narrow screens: drop the date and the battery percentage.
     readonly property bool compact: width < Theme.s(760)
@@ -54,6 +66,19 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.panel
+    }
+
+    component Stat: RowLayout {
+    property string glyph: ""
+    property string label: ""
+    property bool warn: false
+    spacing: Theme.sp1
+    Icon { text: parent.glyph; color: parent.warn ? Theme.warn : Theme.textDim }
+    Txt {
+        text: parent.label
+        font.pixelSize: Theme.fsSmall
+        color: parent.warn ? Theme.warn : Theme.text
+        }
     }
 
     component Group: RowLayout {
@@ -105,32 +130,46 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: Theme.sp2
 
-        GhostButton {
-            active: root.openPanel === "history"
-            onClicked: root.statusClicked("history")
-            Item {
-                implicitWidth: bell.implicitWidth
-                implicitHeight: bell.implicitHeight
-                Icon {
-                    id: bell
-                    text: root.dnd ? Icons.bellOff : Icons.bell
-                    color: root.dnd ? Theme.warn : Theme.text
-                }
-                Rectangle {     // unread dot
-                    visible: root.unread > 0
-                    width: Theme.s(7)
-                    height: width
-                    radius: width / 2
-                    color: Theme.accent
-                    x: parent.width - width - Theme.s(1)
-                    y: Theme.s(2)
-                }
+         GhostButton {
+            visible: root.trayItems.length > 0
+            active: root.trayOpen
+            onClicked: root.trayToggled()
+            Icon {
+                text: root.trayOpen ? Icons.chevronLeft : Icons.chevronRight
+                color: root.trayOpen ? Theme.accent : Theme.textDim
+            }
+            Txt {
+                visible: !root.trayOpen
+                text: root.trayItems.length
+                role: "small"
+                color: Theme.textDim
             }
         }
+        TrayStrip {
+            id: tray
+            Layout.preferredWidth: implicitWidth
+            Layout.preferredHeight: Theme.barHeight
+            items: root.trayItems
+            expanded: root.trayOpen
+            onClicked: (index, x, y) => root.trayClicked(index, tray.mapToItem(root, x, y).x, tray.mapToItem(root, x, y).y)
+            onMiddleClicked: index => root.trayMiddleClicked(index)
+            onRightClicked: (index, x, y) => root.trayRightClicked(index, tray.mapToItem(root, x, y).x, tray.mapToItem(root, x, y).y)
+        }
+
+
+        Stat {
+            visible: !root.compact && root.diskText !== ""
+            Layout.rightMargin: Theme.sp2
+            glyph: Icons.disk
+            label: root.diskText
+            warn: root.diskLow
+        }
         GhostButton {
+            visible: root.cpuText !== ""
             active: root.openPanel === "system"
             onClicked: root.statusClicked("system")
-            Icon { text: Icons.chip }
+            Stat { glyph: Icons.chip; label: root.cpuText; warn: root.cpuHot }
+            Stat { glyph: Icons.memory; label: root.ramText; warn: root.ramHot }
         }
         GhostButton {
             visible: root.btAvailable
@@ -169,6 +208,28 @@ Item {
                 text: root.batText
                 role: "small"
                 color: root.batLow ? Theme.danger : Theme.textDim
+            }
+        }
+        GhostButton {
+            active: root.openPanel === "history"
+            onClicked: root.statusClicked("history")
+            Item {
+                implicitWidth: bell.implicitWidth
+                implicitHeight: bell.implicitHeight
+                Icon {
+                    id: bell
+                    text: root.dnd ? Icons.bellOff : Icons.bell
+                    color: root.dnd ? Theme.warn : Theme.text
+                }
+                Rectangle {     // unread dot
+                    visible: root.unread > 0
+                    width: Theme.s(7)
+                    height: width
+                    radius: width / 2
+                    color: Theme.accent
+                    x: parent.width - width - Theme.s(1)
+                    y: Theme.s(2)
+                }
             }
         }
         GhostButton {

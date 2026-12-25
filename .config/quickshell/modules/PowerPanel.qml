@@ -1,4 +1,4 @@
-// Power dropdown. UNTESTED at runtime.
+// Power menu, a popup in the centre of the screen. UNTESTED at runtime.
 //   lock      Config.lockCommand (hyprlock, see nixos/lock.nix)
 //   suspend   systemctl suspend
 //   log out   ends your login session (loginctl terminate-user), which stops Hyprland
@@ -18,7 +18,8 @@ Variants {
         required property var modelData
         screen: modelData
         name: "power"
-        cardWidth: Theme.s(280)
+        align: "middle"
+        cardWidth: Theme.s(460)
         focusItem: view
 
         function run(key) {

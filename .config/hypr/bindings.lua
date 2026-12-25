@@ -2,6 +2,8 @@
 -- Keybindings. SUPER is the main modifier.
 
 local mainMod = "SUPER"
+local home    = os.getenv("HOME") or ""
+local scripts = home .. "/.local/scripts"
 
 local terminal = "ghostty"
 local fileManager = "nautilus"
@@ -332,3 +334,27 @@ hl.bind(
     hl.dsp.exec_cmd("brightnessctl --quiet --min-value=2 set 5%-"),
     { locked = true, repeating = true }
 )
+
+
+-------------------------------------------------------------------------------
+-- Screenshots (bin/screenshot.sh: grim + slurp + jq + wl-copy)
+-------------------------------------------------------------------------------
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "/screenshot.sh select"))
+hl.bind(mainMod .. " + CTRL + S",  hl.dsp.exec_cmd(scripts .. "/screenshot.sh screen"))
+hl.bind(mainMod .. " + ALT + S",   hl.dsp.exec_cmd(scripts .. "/screenshot.sh window"))
+hl.bind("Print",         hl.dsp.exec_cmd(scripts .. "/screenshot.sh select"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(scripts .. "/screenshot.sh screen"))
+
+
+-- Small floating windows (floated by the rules in rules.lua).
+local function popup(class, cmd)
+    return hl.dsp.exec_cmd(terminal .. " --class=com.thesystemsdev." .. class .. " -e " .. cmd)
+end
+
+hl.bind(mainMod .. " + N", popup("todo", "nvim $HOME/Alien/todo.md"))   -- todo list
+hl.bind(mainMod .. " + SHIFT + T", popup("btop", "btop"))               -- system monitor
+
+-- Power menu on SUPER + Escape.
+hl.bind(mainMod .. " + Escape", qs("panel", "toggle power"))
+
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("systemsflix"))
