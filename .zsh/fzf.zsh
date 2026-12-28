@@ -1,5 +1,5 @@
 # ~/.zsh/fzf.zsh – fzf integration for the shell
-# Requires: fzf, fd, bat, eza
+# Requires: fzf, fd, bat, eza  (all in packages.nix)
 # Colours: Petrol Lagoon palette
 
 # ── fzf defaults: fd for files, bat for previews ─────────────────────────────
@@ -27,8 +27,12 @@ export FZF_CTRL_T_OPTS="
   --preview-window='right:55%:wrap'
 "
 
-# Alt-C: fuzzy directory jump with eza tree preview
-export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+# Alt-C: fuzzy directory jump with eza tree preview.
+# Searches from $HOME (not just the current directory) so deep paths are one jump away.
+# Tune: FZF_ALT_C_DEPTH (default 8); add more --exclude entries for folders you never jump into.
+export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --max-depth ${FZF_ALT_C_DEPTH:-8} \
+  --exclude .git --exclude node_modules --exclude target --exclude .cache --exclude .direnv \
+  --exclude result --exclude .cargo --exclude .rustup --exclude go/pkg . ~"
 export FZF_ALT_C_OPTS="
   --preview 'eza --tree --icons --level=2 --color=always {}'
   --preview-window='right:40%'
@@ -42,13 +46,21 @@ export FZF_CTRL_R_OPTS="
   --exact
 "
 
-# Load fzf shell integration (key bindings and completion)
-# Arch ships these at /usr/share/fzf/
-if [[ -r /usr/share/fzf/key-bindings.zsh ]]; then
-    source /usr/share/fzf/key-bindings.zsh
-fi
-if [[ -r /usr/share/fzf/completion.zsh ]]; then
-    source /usr/share/fzf/completion.zsh
+# Load fzf shell integration (key bindings: Ctrl-T, Ctrl-R, Alt-C, and completion).
+# Preferred: fzf >= 0.48 prints its own integration (works on NixOS and Arch alike).
+# Fallback: the files shipped by older packages (Arch, Debian/Ubuntu).
+if command -v fzf &>/dev/null; then
+    _fzf_init="$(fzf --zsh 2>/dev/null)"
+    if [[ -n "$_fzf_init" ]]; then
+        eval "$_fzf_init"
+    else
+        for _f in /usr/share/fzf/key-bindings.zsh /usr/share/fzf/completion.zsh \
+                  /usr/share/doc/fzf/examples/key-bindings.zsh /usr/share/doc/fzf/examples/completion.zsh; do
+            [[ -r "$_f" ]] && source "$_f"
+        done
+        unset _f
+    fi
+    unset _fzf_init
 fi
 
 # ── ff: fuzzy open file in nvim ───────────────────────────────────────────────

@@ -72,7 +72,7 @@ if command -v lazygit &>/dev/null; then
 fi
 
 # ── Go ────────────────────────────────────────────────────────────────────────
-alias gb='go build ./...'           # build whole module
+alias gob='go build ./...'         # build whole module (was 'gb', which silently replaced git branch)
 alias gt='go test ./...'            # test whole module
 alias gtv='go test -v ./...'        # verbose tests
 alias gtrace='go test -race ./...'  # race detector

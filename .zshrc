@@ -94,6 +94,9 @@ if command -v starship &>/dev/null; then
     eval "$(starship init zsh)"
 fi
 
+# ── Keymap: select emacs first so the fzf bindings below land in it ───────────
+bindkey -e
+
 # ── Load sub-configs ───────────────────────────────────────────────────────────
 for _f in "${HOME}/.zsh/"*.zsh; do
     [[ -r "$_f" ]] && source "$_f"
@@ -101,18 +104,29 @@ done
 unset _f
 
 # ── Plugins (sourced last – highest startup cost) ─────────────────────────────
+# Each plugin is searched in the usual places: Arch, NixOS (system profile / user profile), Debian.
+# On NixOS add `zsh-autosuggestions` and `zsh-syntax-highlighting` to packages.nix.
+_zsh_plugin() {  # usage: _zsh_plugin <name>
+    local name="$1" f
+    for f in \
+        "/usr/share/zsh/plugins/$name/$name.zsh" \
+        "/run/current-system/sw/share/$name/$name.zsh" \
+        "$HOME/.nix-profile/share/$name/$name.zsh" \
+        "/etc/profiles/per-user/$USER/share/$name/$name.zsh" \
+        "/usr/share/$name/$name.zsh"; do
+        if [[ -r "$f" ]]; then source "$f"; return 0; fi
+    done
+    return 1
+}
+
 # zsh-autosuggestions: fish-style inline history completion
-_zas="/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
-[[ -r "$_zas" ]] && source "$_zas"
-unset _zas
+_zsh_plugin zsh-autosuggestions
 
 # zsh-syntax-highlighting: real-time command coloring (must be last)
-_zsh_hl="/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-[[ -r "$_zsh_hl" ]] && source "$_zsh_hl"
-unset _zsh_hl
+_zsh_plugin zsh-syntax-highlighting
+unfunction _zsh_plugin
 
 # ── Key bindings ──────────────────────────────────────────────────────────────
-bindkey -e                              # emacs keys (works well with readline)
 bindkey '^[[A' history-search-backward  # up arrow: history search
 bindkey '^[[B' history-search-forward   # down arrow
 bindkey '^[[1;5C' forward-word          # ctrl+right

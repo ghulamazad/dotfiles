@@ -5,13 +5,25 @@ if [[ "$PWD" == "$HOME/Alien" ]]; then
     return
 fi
 
-if [[ -f flake.nix ]] && command -v nix &>/dev/null; then
-    tmux new-window -dn term -c "$PWD" 'nix develop --command zsh || exec zsh'
-    if nix develop --command nvim .; then
+
+if command -v nix &>/dev/null; then
+    if [[ -f flake.nix ]]; then
+        tmux new-window -dn term -c "$PWD" 'nix develop --command zsh || exec zsh'
+
+        if nix develop --command nvim .; then
+            clear
+        fi
+    elif [[ -f shell.nix ]]; then
+        tmux new-window -dn term -c "$PWD" 'nix-shell --run zsh || exec zsh'
+
+        if nix-shell --run 'nvim .'; then
+            clear
+        fi
+    else
+        tmux new-window -dn term -c "$PWD" nvim .
         clear
     fi
 else
-    tmux new-window -dn term -c "$PWD"
-    nvim .
+    tmux new-window -dn term -c "$PWD" nvim .
     clear
 fi

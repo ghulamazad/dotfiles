@@ -112,11 +112,11 @@ rdoc() {
     cargo doc --open "$@"
 }
 
-# ── gotest-watch: run tests on file change using entr ─────────────────────────
+# ── rwatch: run Rust tests on file change using entr ──────────────────────────
 rwatch() {
     # Problem: waiting to re-run Rust tests manually breaks development flow.
     if ! command -v entr &>/dev/null; then
-        echo "entr is not installed (sudo pacman -S entr)" >&2
+        echo "entr is not installed (add \"entr\" to packages.nix on NixOS, or install it with your package manager)" >&2
         return 1
     fi
 
@@ -187,4 +187,180 @@ run() {
     print -r -- "$*"
     print -P -- "%F{cyan}----------------------------%f"
     "$@"
+}
+
+# ~/.zsh/nix.zsh – generate a dev environment file from package names.
+#
+#   nixinit ripgrep fd jq            → flake.nix  (default, use with `nix develop`)
+#   nixinit -s python3 nodejs        → shell.nix  (use with `nix-shell`)
+#   nixinit -f go gopls              → overwrite an existing file
+#   nixinit -n java-dev -c 'java -version' jdk21
+#                                    → set the shell name; add a command to the shellHook (-c is repeatable)
+#   nixinit python3Packages.requests → packages from sub-sets work too ("pkgs." prefix is stripped)
+#
+# Every file gets `name` (default: current folder name) and a shellHook that prints a ready
+# message, followed by any -c commands.
+#
+# Environment overrides:
+#   NIXINIT_NIXPKGS  nixpkgs flake URL  (default: github:NixOS/nixpkgs/nixos-unstable)
+#   NIXINIT_SYSTEM   target system      (default: x86_64-linux)
+
+_nixinit_help() {
+    cat <<'HELP'
+nixinit – create a dev environment file (flake.nix or shell.nix) from package names
+
+USAGE
+  nixinit [options] <package> [<package> ...]
+
+OPTIONS
+  -s, --shell        write shell.nix (for `nix-shell`) instead of flake.nix
+  -f, --force        overwrite the file if it already exists
+  -n, --name NAME    name of the environment            (default: current folder name)
+  -c, --cmd  CMD     command to run when you enter the environment;
+                     put quotes around it, and repeat -c for several commands
+  -h, --help         show this help
+
+EXAMPLES
+  nixinit ripgrep fd jq
+        flake.nix with three tools; enter with `nix develop` (or: np)
+
+  nixinit -s python3 nodejs
+        shell.nix instead; enter with `nix-shell`
+
+  nixinit -n java-development -c 'java -version' jdk21
+        names the environment, and runs `java -version` every time you enter it
+
+  nixinit -c 'node --version' -c 'npm --version' nodejs
+        two commands, one per -c
+
+  nixinit python3Packages.requests
+        packages inside a set (like python3Packages) work too
+
+Without -n and -c you still get a name and an "environment ready!" message.
+Package names are not checked here; find them with: nix search nixpkgs <name>
+HELP
+}
+
+nixinit() {
+    local kind=flake force=0 pkg name=""
+    local -a pkgs cmds
+    local usage="Usage: nixinit [-s|--shell] [-f|--force] [-n NAME] [-c CMD]... <package>..."
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -s|--shell) kind=shell ;;
+            -f|--force) force=1 ;;
+            -n|--name)
+                [[ -n "$2" ]] || { echo "nixinit: $1 needs a value" >&2; return 1; }
+                name="$2"; shift ;;
+            -c|--cmd)
+                [[ -n "$2" ]] || { echo "nixinit: $1 needs a command" >&2; return 1; }
+                cmds+=("$2"); shift ;;
+            -h|--help) _nixinit_help; return 0 ;;
+            --) shift; break ;;
+            -*) echo "nixinit: unknown option: $1" >&2; return 1 ;;
+            *) break ;;
+        esac
+        shift
+    done
+
+    # Remaining arguments are package names.
+    for pkg in "$@"; do
+        pkg="${pkg#pkgs.}"
+        if [[ ! "$pkg" =~ ^[A-Za-z_][A-Za-z0-9_.+-]*$ ]]; then
+            echo "nixinit: not a valid package attribute name: $pkg" >&2
+            return 1
+        fi
+        # skip duplicates
+        if [[ " ${pkgs[*]} " != *" $pkg "* ]]; then
+            pkgs+=("$pkg")
+        fi
+    done
+
+    if [[ ${#pkgs[@]} -eq 0 ]]; then
+        echo "$usage" >&2
+        return 1
+    fi
+
+    local file="flake.nix"
+    [[ "$kind" == shell ]] && file="shell.nix"
+
+    if [[ -e "$file" && $force -eq 0 ]]; then
+        echo "nixinit: $file already exists (use -f to overwrite)" >&2
+        return 1
+    fi
+
+    # Shell name: keep it to safe characters so it can sit inside a Nix string.
+    [[ -n "$name" ]] || name="$(basename "$PWD")"
+    name="$(printf '%s' "$name" | tr -c 'A-Za-z0-9._-' '-')"
+    [[ -n "$name" ]] || name="dev"
+
+    # Indentation inside the generated file (the flake nests everything deeper).
+    local base="  " list="" hook="" p c
+    [[ "$kind" == flake ]] && base="        "
+    for p in "${pkgs[@]}"; do
+        list+="${base}  ${p}"$'\n'
+    done
+
+    # shellHook lines. Inside a Nix ''...'' string, '' and ${ must be escaped.
+    hook+="${base}  echo \"${name} environment ready!\""$'\n'
+    for c in "${cmds[@]}"; do
+        c="$(printf '%s' "$c" | sed -e "s/''/'''/g" -e 's/\${/'"''"'${/g')"
+        hook+="${base}  ${c}"$'\n'
+    done
+
+    if [[ "$kind" == shell ]]; then
+        cat > "$file" <<NIX
+{ pkgs ? import <nixpkgs> { } }:
+
+pkgs.mkShell {
+  name = "${name}";
+
+  packages = with pkgs; [
+${list}  ];
+
+  shellHook = ''
+${hook}  '';
+}
+NIX
+    else
+        local nixpkgs="${NIXINIT_NIXPKGS:-github:NixOS/nixpkgs/nixos-unstable}"
+        local system="${NIXINIT_SYSTEM:-x86_64-linux}"
+        cat > "$file" <<NIX
+{
+  description = "${name}";
+
+  inputs.nixpkgs.url = "$nixpkgs";
+
+  outputs = { self, nixpkgs }:
+    let
+      system = "$system";
+      pkgs = nixpkgs.legacyPackages.\${system};
+    in
+    {
+      devShells.\${system}.default = pkgs.mkShell {
+        name = "${name}";
+
+        packages = with pkgs; [
+${list}        ];
+
+        shellHook = ''
+${hook}        '';
+      };
+    };
+}
+NIX
+        # Flakes ignore files git does not know about; register it so `nix develop` sees it.
+        if git rev-parse --is-inside-work-tree &>/dev/null; then
+            git add --intent-to-add -- "$file" 2>/dev/null \
+                && echo "nixinit: registered $file with git (intent-to-add) so flakes can see it"
+        fi
+    fi
+
+    echo "nixinit: wrote $file (name: $name) with: ${pkgs[*]}"
+    if [[ "$kind" == shell ]]; then
+        echo "  enter it with:  nix-shell"
+    else
+        echo "  enter it with:  nix develop      (or: np)"
+    fi
 }
